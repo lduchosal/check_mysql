@@ -122,6 +122,83 @@ class TestSlowQueriesCommand:
         assert result.exit_code == 0
         assert "slowqueries=12" in result.output
 
+    def test_default_thresholds_without_per_hour(self, config_file, monkeypatch):
+        """Without --per-hour the counter is still judged against W 100, C 1000."""
+        _patch_client(
+            monkeypatch,
+            get_global_status={"Slow_queries": "150", "Uptime": "864000"},
+        )
+        result = CliRunner().invoke(main, ["slowqueries", "-c", config_file])
+        assert result.exit_code == 1
+        assert "slowqueries=150c;100;1000" in result.output
+
+    def test_per_hour_ok(self, config_file, monkeypatch):
+        """A high counter diluted over a long uptime is OK, rate first, no c unit."""
+        _patch_client(
+            monkeypatch,
+            get_global_status={"Slow_queries": "150", "Uptime": "864000"},
+        )
+        result = CliRunner().invoke(
+            main, ["slowqueries", "-c", config_file, "--per-hour"]
+        )
+        assert result.exit_code == 0
+        assert (
+            "0.62 slow queries/hour (150 slow queries over 864000 seconds)"
+            in result.output
+        )
+        assert "slowqueries=0.62;10;60" in result.output
+
+    def test_per_hour_default_thresholds(self, config_file, monkeypatch):
+        """The per-hour defaults are W 10, C 60."""
+        _patch_client(
+            monkeypatch,
+            get_global_status={"Slow_queries": "40", "Uptime": "7200"},
+        )
+        result = CliRunner().invoke(
+            main, ["slowqueries", "-c", config_file, "--per-hour"]
+        )
+        assert result.exit_code == 1
+        _patch_client(
+            monkeypatch,
+            get_global_status={"Slow_queries": "200", "Uptime": "7200"},
+        )
+        result = CliRunner().invoke(
+            main, ["slowqueries", "-c", config_file, "--per-hour"]
+        )
+        assert result.exit_code == 2
+
+    def test_per_hour_thresholds_overridden(self, config_file, monkeypatch):
+        """-W and -C take precedence over the per-hour defaults."""
+        _patch_client(
+            monkeypatch,
+            get_global_status={"Slow_queries": "40", "Uptime": "7200"},
+        )
+        args = ["slowqueries", "-c", config_file, "--per-hour"]
+        result = CliRunner().invoke(main, [*args, "-W", "50", "-C", "500"])
+        assert result.exit_code == 0
+        result = CliRunner().invoke(main, [*args, "-W", "5", "-C", "15"])
+        assert result.exit_code == 2
+
+    def test_per_hour_recent_restart(self, config_file, monkeypatch):
+        """One slow query 5 minutes after a restart stays OK."""
+        _patch_client(
+            monkeypatch,
+            get_global_status={"Slow_queries": "1", "Uptime": "300"},
+        )
+        result = CliRunner().invoke(
+            main, ["slowqueries", "-c", config_file, "--per-hour"]
+        )
+        assert result.exit_code == 0
+
+    def test_per_hour_without_uptime_is_unknown(self, config_file, monkeypatch):
+        """A missing Uptime makes the rate incomputable: UNKNOWN."""
+        _patch_client(monkeypatch, get_global_status={"Slow_queries": "1"})
+        result = CliRunner().invoke(
+            main, ["slowqueries", "-c", config_file, "--per-hour"]
+        )
+        assert result.exit_code == 3
+        assert "UNKNOWN" in result.output
+
 
 class TestLatencyCommand:
     """End-to-end runs of the latency command."""

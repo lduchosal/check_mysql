@@ -130,6 +130,15 @@ class TestSlowqueriesE2E:
         assert result.returncode == 2
         assert "MYSQL CRITICAL" in result.stdout
 
+    def test_per_hour(self, run_cli, ini_path):
+        """The hourly rate of the real server is reported without the counter unit."""
+        result = run_cli(
+            "slowqueries", "-c", ini_path, "--per-hour", "-W", HUGE, "-C", HUGE
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "slow queries/hour" in result.stdout
+        assert "c;" not in result.stdout.split("|")[1]
+
 
 class TestReplicationE2E:
     """The replication command against the real server."""

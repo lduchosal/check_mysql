@@ -70,6 +70,9 @@ check_mysql replication -W 60 -C 300
 # Check the slow queries counter
 check_mysql slowqueries -W 100 -C 1000
 
+# Check the average slow queries per hour since server start
+check_mysql slowqueries --per-hour
+
 # Check SELECT 1 round-trip latency
 check_mysql latency -W 100 -C 500
 
@@ -86,7 +89,7 @@ check_mysql uptime -H db2.example.com -P 3307
 | `uptime` | Seconds since server start | seconds | W:`3600:`, C:`300:` |
 | `connections` | Threads_connected vs max_connections | percent | W:`80`, C:`95` |
 | `replication` | Replication lag, thread state | seconds behind | W:`60`, C:`300` |
-| `slowqueries` | Slow_queries counter since start | count | W:`100`, C:`1000` |
+| `slowqueries` | Slow_queries counter since start; `--per-hour` compares the average hourly rate since start instead (uptime counted as 1 h at least, UNKNOWN without a valid Uptime) | count, or rate/hour | W:`100`, C:`1000` — with `--per-hour` W:`10`, C:`60` |
 | `latency` | SELECT 1 round-trip time | milliseconds | W:`100`, C:`500` |
 | `threadcache` | Thread cache hitrate (Threads_created vs Connections) | percent | W:`90:`, C:`80:` |
 | `querycache` | Query cache hitrate — MariaDB only, UNKNOWN on MySQL 8+ | percent | W:`90:`, C:`80:` |
