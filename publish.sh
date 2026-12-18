@@ -219,7 +219,7 @@ elif [ -f .env ] && grep -q '^SONAR_TOKEN=' .env 2>/dev/null; then
 fi
 if [ "$HAS_SONAR_TOKEN" = true ]; then
     run_command "git push" "Pushing commits for analysis"
-    run_command "python scripts/sonar_gate.py --timeout 900 --interval 20" "Sonarcloud quality gate"
+    run_command "pdm run python scripts/sonar_gate.py --timeout 900 --interval 20" "Sonarcloud quality gate"
 else
     echo "${YELLOW}WARN: SONAR_TOKEN absent — skipping SonarCloud gate.${NC}"
     echo "${YELLOW}      Create the project on sonarcloud.io (key lduchosal_check_mysql),${NC}"

@@ -34,8 +34,8 @@ def register_slowqueries_commands(main_group: Any) -> None:
         """
         Check the Slow_queries counter since server start.
 
-        With --per-hour the thresholds apply to the average hourly rate since server start
-        (defaults W 10, C 60) instead of the cumulative counter (defaults W 100, C 1000).
+        With --per-hour the thresholds apply to the average hourly rate since server start (defaults
+        W 10, C 60) instead of the cumulative counter (defaults W 100, C 1000).
         """
         default_warning, default_critical = (
             ("10", "60") if per_hour else ("100", "1000")
